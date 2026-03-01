@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Juego Silvia Ponce</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; user-select: none; }
+        body { background: #ff69b4; overflow: hidden; font-family: sans-serif; width: 100vw; height: 100vh; }
+
+        #capa-inicio, #capa-perder {
+            position: absolute; inset: 0; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; background: #ff69b4; z-index: 10000;
+        }
+
+        .btn-accion {
+            padding: 20px 40px; font-size: 25px; border-radius: 20px;
+            border: 4px solid white; background: white; color: #ff69b4; font-weight: bold;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        #marcador {
+            position: absolute; top: 0; width: 100%; background: white; color: #ff69b4;
+            display: none; justify-content: space-around; padding: 15px; z-index: 5000; font-weight: bold;
+        }
+
+        .obj { position: absolute; font-weight: bold; }
+        .corazon { font-size: 65px; z-index: 1000; } 
+        .malo { font-size: 55px; z-index: 900; } 
+        .relleno { font-size: 18px; opacity: 0.8; z-index: 1; pointer-events: none; }
+
+        .final {
+            display: none; position: absolute; inset: 0; background: #ff1493; 
+            z-index: 11000; flex-direction: column; justify-content: center; 
+            align-items: center; text-align: center; color: white; padding: 25px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="marcador">❤️ <span id="p">0</span>/30 | ⏱️ <span id="t">40</span>s</div>
+
+<div id="capa-inicio">
+    <h1 style="color:white; margin-bottom: 20px; text-align: center;">MINI JUEGO PARA<br>SILVIA PONCE</h1>
+    <button class="btn-accion" onclick="iniciar()">EMPEZAR</button>
+</div>
+
+<div id="capa-perder" style="display:none;">
+    <h1 style="color:white; margin-bottom: 20px;">¡CASI, LOQUITA!</h1>
+    <button class="btn-accion" onclick="iniciar()">VOLVER A JUGAR</button>
+</div>
+
+<div id="paso1" class="final">
+    <p style="font-size: 30px; font-weight: bold; margin-bottom: 30px;">TE GANASTE UN CHOCOLATE LOQUITA ❤️</p>
+    <button class="btn-accion" onclick="mostrarPaso2()">SIGUIENTE</button>
+</div>
+
+<div id="paso2" class="final">
+    <p style="font-size: 28px; font-weight: bold; margin-bottom: 10px;">TE AMO MUCHO Y ASÍ SERÁ SIEMPRE LOQUITA</p>
+    <p style="font-size: 18px; margin-bottom: 40px; opacity: 0.9;">att: carlo</p>
+    <button class="btn-accion" onclick="reiniciarTodo()" style="font-size: 18px; padding: 15px 30px;">VOLVER A JUGAR</button>
+</div>
+
+<script>
+    var pts = 0;
+    var time = 40;
+    var activo = false;
+    var colores = ['#E0B0FF', '#FFB6C1', '#FF7F7F', '#F08080'];
+
+    function iniciar() {
+        activo = true; pts = 0; time = 40;
+        document.getElementById('p').innerText = "0";
+        document.getElementById('t').innerText = "40";
+        document.getElementById('capa-inicio').style.display = 'none';
+        document.getElementById('capa-perder').style.display = 'none';
+        document.getElementById('paso1').style.display = 'none';
+        document.getElementById('paso2').style.display = 'none';
+        document.getElementById('marcador').style.display = 'flex';
+        
+        var reloj = setInterval(function() {
+            if(!activo) { clearInterval(reloj); return; }
+            time--;
+            document.getElementById('t').innerText = time;
+            if(time <= 0) terminar(false);
+        }, 1000);
+
+        bucle();
+    }
+
+    function bucle() {
+        if(!activo) return;
+        // Generamos 4 elementos para que haya bastantes
+        for(var i=0; i<4; i++) { spawn(); }
+        setTimeout(bucle, 500); 
+    }
+
+    function spawn() {
+        var d = document.createElement('div');
+        var r = Math.random();
+        
+        // Corazones rojos dominantes, algunos negros y relleno
+        var tipo = r > 0.4 ? 'corazon' : (r < 0.2 ? 'malo' : 'relleno');
+        d.className = 'obj ' + tipo;
+
+        if(tipo === 'corazon') {
+            d.innerHTML = '❤️';
+            d.onpointerdown = function() { 
+                pts++; 
+                document.getElementById('p').innerText = pts; 
+                d.remove(); 
+                if(pts >= 30) terminar(true); 
+            };
+        } else if(tipo === 'malo') {
+            d.innerHTML = '🖤';
+            d.onpointerdown = function() { 
+                pts = Math.max(0, pts - 2); 
+                document.getElementById('p').innerText = pts; 
+                d.remove(); 
+            };
+        } else {
+            d.innerHTML = 'TE AMO SILVIA';
+            d.style.color = colores[Math.floor(Math.random() * colores.length)];
+        }
+
+        d.style.left = Math.random() * (window.innerWidth - 80) + 'px';
+        var y = -100;
+        document.body.appendChild(d);
+
+        function caer() {
+            if(!activo || !d.parentNode) return;
+            // VELOCIDAD MÁS LENTA: 4 para relleno, 5 para corazones
+            y += (tipo === 'relleno' ? 4 : 5); 
+            d.style.top = y + 'px';
+            if(y < window.innerHeight) requestAnimationFrame(caer);
+            else d.remove();
+        }
+        caer();
+    }
+
+    function terminar(victoria) {
+        activo = false;
+        document.getElementById('marcador').style.display = 'none';
+        document.querySelectorAll('.obj').forEach(o => o.remove());
+
+        if(victoria) {
+            document.getElementById('paso1').style.display = 'flex';
+        } else {
+            document.getElementById('capa-perder').style.display = 'flex';
+        }
+    }
+
+    function mostrarPaso2() {
+        document.getElementById('paso1').style.display = 'none';
+        document.getElementById('paso2').style.display = 'flex';
+    }
+
+    function reiniciarTodo() {
+        document.getElementById('paso2').style.display = 'none';
+        document.getElementById('capa-inicio').style.display = 'flex';
+    }
+</script>
+</body>
+</html>
